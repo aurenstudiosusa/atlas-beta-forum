@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: atlas-beta-forum
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    disk:
+      name: atlas-forum-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: HOST
+        value: 0.0.0.0
+      - key: ATLAS_FORUM_DB
+        value: /var/data/forum.sqlite
