@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Atlas Beta Forum · Auren Studios</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="#forum" aria-label="Atlas Beta home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>Atlas <span class="brand-divider">/</span> Beta</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#forum" data-page="forum">Forum</a>
+        <a href="#releases" data-page="releases">Release notes</a>
+      </nav>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="studio">Auren Studios</div>
+      <h1>Atlas Beta</h1>
+      <p>Tester workspace for feedback and release updates.</p>
+      <div class="preview-label">Community forum</div>
+    </aside>
+    <div class="content">
+      <section id="forum" class="page" aria-labelledby="forum-title">
+        <div class="section-heading">
+          <div><p class="overline">Community</p><h2 id="forum-title">Feedback forum</h2></div>
+          <button id="new-post" class="primary" type="button">New post</button>
+        </div>
+        <p class="intro">Discuss bugs, ideas and experiences with Atlas.</p>
+        <form id="post-form" class="composer" hidden>
+          <h3>New discussion</h3>
+          <label for="author">Display name <span class="muted">(optional)</span></label>
+          <input id="author" maxlength="40" placeholder="Anonymous">
+          <label for="category">Category</label>
+          <select id="category" required>
+            <option>Bug report</option><option>Feature idea</option><option>General feedback</option>
+          </select>
+          <label for="rating">Atlas experience <span class="muted">(optional)</span></label>
+          <select id="rating"><option value="">No rating</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select>
+          <label for="title">Title</label>
+          <input id="title" maxlength="120" required placeholder="A short description">
+          <label for="body">Details</label>
+          <textarea id="body" rows="5" maxlength="5000" required placeholder="What happened or what would you like to see?"></textarea>
+          <div class="actions"><button class="primary" type="submit">Publish post</button><button id="cancel-post" type="button">Cancel</button></div>
+        </form>
+        <div id="forum-list" class="forum-list" aria-live="polite"></div>
+        <section id="thread" class="thread" hidden aria-label="Discussion"></section>
+      </section>
+      <section id="releases" class="page" hidden aria-labelledby="releases-title">
+        <p class="overline">Updates</p>
+        <h2 id="releases-title">Release notes</h2>
+        <p class="intro">Draft changes for the next Atlas beta. Confirm against the distributed build.</p>
+        <article class="release">
+          <span class="tag">Draft beta notes</span>
+          <h3>Recent changes</h3>
+          <ul>
+            <li>Choose a starting location when planning directions.</li>
+            <li>Switch between 2D and 3D map perspectives.</li>
+            <li>Native Liquid Glass tab navigation on supported iOS versions.</li>
+            <li>Look Around can search nearby when a place has no scene.</li>
+          </ul>
+        </article>
+      </section>
+    </div>
+  </main>
+  <footer>Auren Studios <span>·</span> Atlas Beta</footer>
+</body>
+</html>
