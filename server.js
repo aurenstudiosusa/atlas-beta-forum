@@ -1,25 +1,13 @@
 import { createServer } from 'node:http';
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { openDatabase } from './database.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const databasePath = process.env.ATLAS_FORUM_DB || join(root, 'data', 'forum.sqlite');
-if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
-const db = new DatabaseSync(databasePath);
-db.exec(`
-  CREATE TABLE IF NOT EXISTS posts (
-    id TEXT PRIMARY KEY, author TEXT NOT NULL, category TEXT NOT NULL,
-    title TEXT NOT NULL, body TEXT NOT NULL, rating INTEGER, created_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS replies (
-    id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author TEXT NOT NULL,
-    body TEXT NOT NULL, created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS replies_post ON replies(post_id, created_at);
-`);
+const query = await openDatabase(databasePath);
 const categories = ['Bug report', 'Feature idea', 'General feedback'];
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -51,9 +39,9 @@ function readBody(req) {
 function field(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
-function allPosts() {
-  const posts = db.prepare('SELECT * FROM posts ORDER BY created_at DESC LIMIT 500').all();
-  const replies = db.prepare('SELECT * FROM replies ORDER BY created_at ASC').all();
+async function allPosts() {
+  const posts = await query('SELECT * FROM posts ORDER BY created_at DESC LIMIT 500');
+  const replies = await query('SELECT * FROM replies ORDER BY created_at ASC');
   const byPost = new Map();
   for (const reply of replies) {
     if (!byPost.has(reply.post_id)) byPost.set(reply.post_id, []);
@@ -70,7 +58,7 @@ const server = createServer(async (req, res) => {
       res.end(readFileSync(join(root, name)));
       return;
     }
-    if (req.method === 'GET' && path === '/api/posts') return json(res, 200, allPosts());
+    if (req.method === 'GET' && path === '/api/posts') return json(res, 200, await allPosts());
     if (req.method === 'POST' && path === '/api/posts') {
       const data = await readBody(req);
       const author = field(data.author, 40) || 'Anonymous';
@@ -82,21 +70,19 @@ const server = createServer(async (req, res) => {
         return json(res, 400, { error: 'Enter a title, details and category. Ratings must be 1–5.' });
       }
       const id = randomUUID();
-      db.prepare('INSERT INTO posts VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-        id, author, data.category, title, body, rating, new Date().toISOString()
-      );
+      await query('INSERT INTO posts VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, author, data.category, title, body, rating, new Date().toISOString()]);
       return json(res, 201, { id });
     }
     const match = path.match(/^\/api\/posts\/([a-f0-9-]+)\/replies$/);
     if (req.method === 'POST' && match) {
-      if (!db.prepare('SELECT id FROM posts WHERE id = ?').get(match[1])) return json(res, 404, { error: 'Discussion not found.' });
+      if (!(await query('SELECT id FROM posts WHERE id = ?', [match[1]])).length) return json(res, 404, { error: 'Discussion not found.' });
       const data = await readBody(req);
       const body = field(data.body, 5000);
       if (!body) return json(res, 400, { error: 'Write a reply first.' });
       const id = randomUUID();
-      db.prepare('INSERT INTO replies VALUES (?, ?, ?, ?, ?)').run(
-        id, match[1], field(data.author, 40) || 'Anonymous', body, new Date().toISOString()
-      );
+      await query('INSERT INTO replies VALUES (?, ?, ?, ?, ?)',
+        [id, match[1], field(data.author, 40) || 'Anonymous', body, new Date().toISOString()]);
       return json(res, 201, { id });
     }
     return json(res, 404, { error: 'Not found.' });
